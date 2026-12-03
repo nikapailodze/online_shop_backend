@@ -6,3 +6,4 @@ npm-debug.log*
 shop.db
 *.db
 *.db-journal
+oracle/test_output/

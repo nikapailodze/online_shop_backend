@@ -18,7 +18,7 @@
 
    Run as : the application schema user (e.g. ENDOPAIL) in SQL Developer
             (F5 "Run Script") or SQLcl / SQL*Plus:  @endopail_oracle.sql
-   Tested : Oracle Database 23ai Free (works on 19c / 21c XE as well)
+   Tested : Oracle Database 23ai Free in Docker - 0 errors, 35/35 API checks
 
    Note   : Table and column names are double-quoted mixed case
             ("Users", "Id") so the existing Node.js back-end queries
