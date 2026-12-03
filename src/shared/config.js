@@ -16,8 +16,16 @@ const config = {
   port:
     parsePortFromAspNetCoreUrls(process.env.ASPNETCORE_URLS) ||
     Number(process.env.PORT || 5001),
+  // Which database engine to use: 'sqlite' (default) or 'oracle'
+  dbClient: String(process.env.DB_CLIENT || 'sqlite').trim().toLowerCase(),
   databasePath:
     process.env.DB_SQLITE_PATH || path.join(process.cwd(), 'shop.db'),
+  // Oracle connection (used only when DB_CLIENT=oracle)
+  oracle: {
+    user: process.env.ORACLE_USER || 'endopail',
+    password: process.env.ORACLE_PASSWORD || '',
+    connectString: process.env.ORACLE_CONNECT_STRING || 'localhost:1521/FREEPDB1',
+  },
   // No fallback on purpose: a secret committed to the repo lets anyone forge
   // admin tokens. Set JWT_SECRET_KEY in .env.local and in Render's dashboard.
   jwtSecret: process.env.JWT_SECRET_KEY || process.env.JWT_SECRET || '',

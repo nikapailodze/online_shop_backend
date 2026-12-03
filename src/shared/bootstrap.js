@@ -1,4 +1,4 @@
-const { all, run } = require('./database');
+const { all, run, get, isOracle } = require('./database');
 const { config } = require('./config');
 
 async function columnExists(tableName, columnName) {
@@ -141,7 +141,23 @@ async function ensureOrdersTables() {
   `);
 }
 
+// Oracle mode: tables, triggers and procedures are created by
+// oracle/endopail_oracle.sql, so only check the connection and admin roles.
+async function initializeOracleDatabase() {
+  const row = await get('SELECT COUNT(*) AS productCount FROM "Products"');
+  console.log(`[bootstrap] Connected to Oracle (${row ? row.productCount : 0} products).`);
+
+  for (const email of config.adminEmails) {
+    await run('UPDATE "Users" SET "Role" = \'admin\' WHERE LOWER("Email") = ?', [email]);
+  }
+}
+
 async function initializeDatabase() {
+  if (isOracle) {
+    await initializeOracleDatabase();
+    return;
+  }
+
   await ensureCoreTables();
   await ensureUsersRoleColumn();
   await ensureBlogsTable();

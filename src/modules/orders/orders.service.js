@@ -1,6 +1,6 @@
 const { BadRequestException, Injectable } = require('@nestjs/common');
 const ReflectMetadata = Reflect;
-const { all, get, run, transaction } = require('../../shared/database');
+const { all, get, run, transaction, isOracle } = require('../../shared/database');
 
 function normalizeCheckoutItems(rawItems) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
@@ -173,7 +173,9 @@ class OrdersService {
     const orderId = await transaction(async () => {
       const orderResult = await run(
         'INSERT INTO "Orders" ("UserId", "TotalPrice", "CreatedAtUtc") VALUES (?, ?, ?)',
-        [userId, totalPrice.toFixed(2), createdAtUtc],
+        // Oracle: start at 0, TRG_ORDERITEMS_TOTAL adds each line.
+        // Oracle: TRG_ORDERITEMS_STOCK rejects the order if stock is too low.
+        [userId, isOracle ? 0 : totalPrice.toFixed(2), createdAtUtc],
       );
 
       for (const item of cartItems) {

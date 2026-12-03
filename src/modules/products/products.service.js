@@ -7,6 +7,10 @@ function mapProduct(product) {
     name: product.Name,
     description: product.Description,
     price: Number(product.Price),
+    // Stock / ReorderLevel exist only in the Oracle schema
+    stock: product.Stock == null ? undefined : Number(product.Stock),
+    reorderLevel:
+      product.ReorderLevel == null ? undefined : Number(product.ReorderLevel),
     imageUrl: product.ImageUrl,
     sizes: String(product.SizesCsv || '')
       .split(',')

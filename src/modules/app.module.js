@@ -6,6 +6,7 @@ const { OrdersModule } = require('./orders/orders.module');
 const { ConsultationsModule } = require('./consultations/consultations.module');
 const { BlogsModule } = require('./blogs/blogs.module');
 const { CalculatorsModule } = require('./calculators/calculators.module');
+const { ReportsModule } = require('./reports/reports.module');
 
 class AppModule {}
 
@@ -18,6 +19,7 @@ Module({
     ConsultationsModule,
     BlogsModule,
     CalculatorsModule,
+    ReportsModule,
   ],
 })(AppModule);
 
