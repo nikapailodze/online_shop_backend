@@ -115,8 +115,67 @@ SELECT p."Name", p."Stock", a."AlertStatus",
   JOIN "Products" p ON p."Id" = a."ProductId"
  ORDER BY a."Id";
 
-PROMPT ===== DEMO 11: Database objects created for the project =====
+PROMPT ===== DEMO 11: Meal nutrients calculated by TRG_MEALLOGS_NUTRIENTS (Giorgi, 2026-11-27) =====
+SELECT m."MealType", f."Name" AS food, m."Servings", m."Calories", m."CarbsG", m."SugarG", m."SodiumMg"
+  FROM "MealLogs" m
+  JOIN "Foods" f ON f."Id" = m."FoodId"
+  JOIN "Users" u ON u."Id" = m."UserId"
+ WHERE u."Email" = 'giorgi.kapanadze@example.com'
+   AND m."LogDate" = '2026-11-27'
+ ORDER BY m."Id";
+
+PROMPT ===== DEMO 12: Daily totals kept by TRG_MEALLOGS_DAILY vs personal targets =====
+SELECT u."Name", d."LogDate", d."Calories", t."CaloriesTarget" AS cal_target,
+       d."CarbsG", t."CarbsTarget" AS carb_target, d."SugarG", t."SugarTarget" AS sugar_target
+  FROM "DailyNutrition" d
+  JOIN "Users" u ON u."Id" = d."UserId"
+  JOIN "NutritionTargets" t ON t."UserId" = d."UserId"
+ WHERE u."Email" = 'giorgi.kapanadze@example.com'
+ ORDER BY d."LogDate";
+
+PROMPT ===== DEMO 13: Nutrition alerts created by TRG_MEALLOGS_DAILY =====
+SELECT u."Name", a."LogDate", a."Nutrient", a."Amount", a."Target", a."Message"
+  FROM "NutritionAlerts" a
+  JOIN "Users" u ON u."Id" = a."UserId"
+ ORDER BY u."Name", a."LogDate", a."Nutrient";
+
+PROMPT ===== DEMO 14: Logging a new meal updates totals and raises an alert instantly =====
+SELECT "Calories", "CarbsG", "SugarG", "MealCount" FROM "DailyNutrition"
+ WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = 'ana.lomidze@example.com')
+   AND "LogDate" = '2026-12-02';
+
+INSERT INTO "MealLogs" ("UserId", "FoodId", "MealType", "Servings", "LogDate", "CreatedAtUtc")
+VALUES ((SELECT "Id" FROM "Users" WHERE "Email" = 'ana.lomidze@example.com'),
+        (SELECT "Id" FROM "Foods" WHERE "Name" = 'Cola'), 'Snack', 1, '2026-12-02',
+        '2026-12-02T18:00:00.000Z');
+COMMIT;
+
+SELECT "Calories", "CarbsG", "SugarG", "MealCount" FROM "DailyNutrition"
+ WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = 'ana.lomidze@example.com')
+   AND "LogDate" = '2026-12-02';
+
+SELECT "Nutrient", "Amount", "Target", "Message" FROM "NutritionAlerts"
+ WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = 'ana.lomidze@example.com')
+   AND "LogDate" = '2026-12-02';
+
+PROMPT ===== DEMO 15: FN_FOOD_SCORE - best foods for a Diabetes goal vs Weight loss goal =====
+SELECT "Name", "CarbsG", "GlycemicIndex", "ProteinG", "FiberG",
+       fn_food_score("Id", 'Diabetes')    AS diabetes_score,
+       fn_food_score("Id", 'Weight loss') AS weight_loss_score
+  FROM "Foods"
+ ORDER BY diabetes_score DESC
+ FETCH FIRST 8 ROWS ONLY;
+
+PROMPT ===== DEMO 16: CURSOR - SP_WEEKLY_NUTRITION_REPORT (nested parameterized cursors) =====
+EXEC sp_weekly_nutrition_report('2026-12-02');
+
+SELECT "CustomerName", "Goal", "DaysLogged", "DaysOnTarget", "AdherencePct",
+       "AvgCalories", "AvgCarbsG", "AlertCount", "Recommendation"
+  FROM "WeeklyNutritionReport"
+ ORDER BY "AdherencePct" DESC;
+
+PROMPT ===== DEMO 17: Database objects created for the project =====
 SELECT object_type, object_name, status
   FROM user_objects
- WHERE object_type IN ('TRIGGER', 'PROCEDURE')
+ WHERE object_type IN ('TRIGGER', 'PROCEDURE', 'FUNCTION')
  ORDER BY object_type, object_name;
