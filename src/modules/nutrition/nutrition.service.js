@@ -1,23 +1,14 @@
-/*
- * Nutrition service - AI-assisted nutrition diary.
- *
- * Work is split between Oracle and Node:
- *   - TRG_MEALLOGS_NUTRIENTS  calculates each meal's nutrients
- *   - TRG_MEALLOGS_DAILY      keeps DailyNutrition totals and creates alerts
- *   - FN_FOOD_SCORE           ranks foods for the user's goal
- *   - SP_WEEKLY_NUTRITION_REPORT (cursors) builds the weekly adherence report
- * This service validates input, reads the results and builds the
- * "smart suggestions" (rule-based decision support) shown to the user.
- * The module needs the Oracle database (DB_CLIENT=oracle).
- */
+// Nutrition diary. On Oracle the triggers, FN_FOOD_SCORE and the weekly
+// cursor procedure do the work; on SQLite nutrition.local.js does the same.
 const {
   BadRequestException,
   Injectable,
   NotFoundException,
 } = require('@nestjs/common');
 const database = require('../../shared/database');
+const local = require('./nutrition.local');
 
-const { all, get, run, isOracle } = database;
+const { all, get, run, isOracle, transaction } = database;
 
 const MEAL_TYPES = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 const GOALS = ['General', 'Weight loss', 'Diabetes', 'PCOS'];
@@ -32,14 +23,6 @@ const GOAL_DEFAULTS = {
 };
 
 const num = (value) => (value == null ? 0 : Number(value));
-
-function requireOracle() {
-  if (!isOracle) {
-    throw new BadRequestException({
-      message: 'The nutrition diary needs the Oracle database (start the backend with npm run start:oracle).',
-    });
-  }
-}
 
 function validateDate(value) {
   const date = String(value || '').trim();
@@ -132,7 +115,6 @@ function buildInsights(totals, target) {
 
 class NutritionService {
   async getFoods() {
-    requireOracle();
     const rows = await all('SELECT * FROM "Foods" ORDER BY "Category", "Name"');
     return rows.map(mapFood);
   }
@@ -143,7 +125,6 @@ class NutritionService {
 
   /** Everything the Nutrition Diary page shows for one day. */
   async getDay(userId, rawDate) {
-    requireOracle();
     const date = validateDate(rawDate);
 
     const [targetRow, dayRow, meals, alerts] = await Promise.all([
@@ -230,6 +211,18 @@ class NutritionService {
       sugar: target.sugar - totals.sugar,
     };
 
+    if (!isOracle) {
+      const rows = await local.suggestFoods(target.goal, {
+        calories: Math.max(remaining.calories, 0),
+        carbs: Math.max(remaining.carbs, 0),
+        sugar: Math.max(remaining.sugar, 0),
+      });
+      return rows.map((row) => {
+        const food = mapFood(row);
+        return { food, score: row.score, reasons: reasonsFor(food, remaining.carbs > 0 ? remaining : null, target.goal) };
+      });
+    }
+
     let rows = await all(
       `
         SELECT f.*, fn_food_score(f."Id", ?) AS "score"
@@ -266,7 +259,6 @@ class NutritionService {
   }
 
   async addMeal(userId, body) {
-    requireOracle();
     const date = validateDate(body?.date);
     const foodId = Number(body?.foodId);
     const servings = Number(body?.servings);
@@ -282,9 +274,15 @@ class NutritionService {
       throw new BadRequestException({ message: 'Meal type is invalid.' });
     }
 
-    const food = await get('SELECT "Id" FROM "Foods" WHERE "Id" = ?', [foodId]);
+    const food = await get('SELECT * FROM "Foods" WHERE "Id" = ?', [foodId]);
     if (!food) {
       throw new NotFoundException({ message: 'Food not found.' });
+    }
+
+    if (!isOracle) {
+      const roundedServings = Math.round(servings * 100) / 100;
+      await transaction(() => local.addMeal(userId, food, { mealType, servings: roundedServings, date }));
+      return this.getDay(userId, date);
     }
 
     // Nutrients and daily totals are calculated by the triggers
@@ -300,13 +298,17 @@ class NutritionService {
   }
 
   async deleteMeal(userId, mealId) {
-    requireOracle();
     const meal = await get(
-      'SELECT "LogDate" FROM "MealLogs" WHERE "Id" = ? AND "UserId" = ?',
+      'SELECT * FROM "MealLogs" WHERE "Id" = ? AND "UserId" = ?',
       [mealId, userId],
     );
     if (!meal) {
       throw new NotFoundException({ message: 'Meal not found.' });
+    }
+
+    if (!isOracle) {
+      await transaction(() => local.deleteMeal(userId, meal));
+      return this.getDay(userId, meal.LogDate);
     }
 
     // TRG_MEALLOGS_DAILY subtracts the meal from the day's totals
@@ -315,7 +317,6 @@ class NutritionService {
   }
 
   async saveTarget(userId, body) {
-    requireOracle();
     const goal = String(body?.goal || 'General');
     if (!GOALS.includes(goal)) {
       throw new BadRequestException({ message: 'Goal is invalid.' });
@@ -363,7 +364,6 @@ class NutritionService {
 
   /** Admin: read the last weekly report snapshot. */
   async getWeeklyReport() {
-    requireOracle();
     const rows = await all(`
       SELECT "UserId" AS userId, "CustomerName" AS customerName, "Goal" AS goal,
              "WeekStart" AS weekStart, "WeekEnd" AS weekEnd, "DaysLogged" AS daysLogged,
@@ -395,8 +395,12 @@ class NutritionService {
 
   /** Admin: run the cursor procedure for the week ending on endDate. */
   async refreshWeeklyReport(body) {
-    requireOracle();
     const endDate = validateDate(body?.endDate || new Date().toISOString().slice(0, 10));
+
+    if (!isOracle) {
+      const output = await local.buildWeeklyReport(endDate);
+      return { output, report: await this.getWeeklyReport() };
+    }
     const result = await database.callProcedure(
       'BEGIN sp_weekly_nutrition_report(:endDate); END;',
       { endDate },

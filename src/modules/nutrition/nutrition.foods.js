@@ -1,0 +1,26 @@
+// Starting food list for the diary (same values as the Oracle seed data).
+// [name, category, serving size, kcal, carbs g, protein g, fat g, fiber g, sugar g, sodium mg, glycemic index]
+module.exports = [
+  ['Oatmeal', 'Grains', '1 cup cooked (234 g)', 166, 28, 6, 3.6, 4, 0.6, 9, 55],
+  ['Whole wheat bread', 'Grains', '1 slice (32 g)', 80, 14, 4, 1, 2, 1.4, 140, 69],
+  ['White bread', 'Grains', '1 slice (30 g)', 79, 15, 2.7, 1, 0.8, 1.5, 150, 75],
+  ['Brown rice', 'Grains', '1 cup cooked (195 g)', 216, 45, 5, 1.8, 3.5, 0.7, 10, 68],
+  ['White rice', 'Grains', '1 cup cooked (158 g)', 205, 45, 4.3, 0.4, 0.6, 0.1, 2, 73],
+  ['Chicken breast', 'Protein', '100 g grilled', 165, 0, 31, 3.6, 0, 0, 74, 0],
+  ['Salmon', 'Protein', '100 g baked', 206, 0, 22, 12, 0, 0, 61, 0],
+  ['Eggs', 'Protein', '2 large boiled', 155, 1.1, 12.6, 10.6, 0, 1.1, 124, 0],
+  ['Greek yogurt', 'Dairy', '170 g plain', 100, 6, 17, 0.7, 0, 6, 61, 11],
+  ['Lentils', 'Legumes', '1 cup cooked (198 g)', 230, 40, 18, 0.8, 15.6, 3.6, 4, 32],
+  ['Broccoli', 'Vegetables', '1 cup steamed (156 g)', 55, 11, 3.7, 0.6, 5.1, 2.2, 64, 15],
+  ['Apple', 'Fruit', '1 medium (182 g)', 95, 25, 0.5, 0.3, 4.4, 19, 2, 36],
+  ['Banana', 'Fruit', '1 medium (118 g)', 105, 27, 1.3, 0.4, 3.1, 14, 1, 51],
+  ['Almonds', 'Nuts', '28 g handful', 164, 6, 6, 14, 3.5, 1.2, 0, 0],
+  ['Orange juice', 'Drinks', '1 cup (248 ml)', 112, 26, 1.7, 0.5, 0.5, 21, 2, 50],
+  ['Cola', 'Drinks', '1 can (330 ml)', 139, 35, 0, 0, 0, 35, 15, 63],
+  ['Cheese-filled bread', 'Georgian', '1 piece (150 g)', 430, 40, 17, 22, 1.5, 2, 650, 70],
+  ['Bean stew', 'Georgian', '1 cup', 230, 38, 14, 3, 13, 2, 480, 30],
+  ['Spinach with walnuts', 'Georgian', '100 g', 150, 8, 5, 11, 4, 2, 300, 15],
+  ['Cornbread', 'Georgian', '1 cornbread (80 g)', 180, 36, 4, 2, 3, 0.5, 250, 70],
+  ['Georgian salad with walnuts', 'Vegetables', '1 bowl (200 g)', 120, 8, 3, 9, 3, 5, 200, 15],
+  ['Chocolate bar', 'Sweets', '1 bar (45 g)', 235, 26, 3, 13, 1.5, 24, 35, 45],
+];
