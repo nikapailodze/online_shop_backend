@@ -25,7 +25,7 @@ oracledb.fetchAsString = [oracledb.CLOB];
 // "Blogs" uses a text Id supplied by the API, so it is not listed.
 const IDENTITY_TABLES = new Set([
   'Users', 'Products', 'CartItems', 'Orders', 'OrderItems',
-  'Consultations', 'Calculators',
+  'Consultations', 'Calculators', 'Foods', 'MealLogs',
 ]);
 
 let poolPromise = null;

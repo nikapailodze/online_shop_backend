@@ -1,5 +1,15 @@
 # Running Endopail on Oracle (group project setup)
 
+## 0. One-command test (recommended)
+
+```bash
+bash ~/Desktop/OnlineShopBackend/oracle/run_tests.sh
+```
+
+Starts Oracle in Docker, runs both SQL scripts, starts the backend on Oracle and runs
+35 API checks (`oracle/api_smoke_test.mjs`). Results go to `oracle/test_output/`.
+Re-run `endopail_oracle.sql` afterwards to reset the sample data (the test changes some rows).
+
 ## 1. Start Oracle (Docker, works on Apple Silicon)
 
 Install Docker Desktop if you don't have it, then run:

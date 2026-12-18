@@ -141,6 +141,27 @@ async function ensureOrdersTables() {
   `);
 }
 
+async function ensureMealPlansTable() {
+  if (isOracle) {
+    await run(`
+      CREATE TABLE IF NOT EXISTS "MealPlans" (
+        "UserId" NUMBER NOT NULL PRIMARY KEY,
+        "PlanJson" CLOB NOT NULL,
+        "UpdatedAtUtc" VARCHAR2(40) NOT NULL
+      )
+    `);
+    return;
+  }
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS "MealPlans" (
+      "UserId" INTEGER NOT NULL PRIMARY KEY,
+      "PlanJson" TEXT NOT NULL,
+      "UpdatedAtUtc" TEXT NOT NULL
+    )
+  `);
+}
+
 // Oracle mode: tables, triggers and procedures are created by
 // oracle/endopail_oracle.sql, so only check the connection and admin roles.
 async function initializeOracleDatabase() {
@@ -150,6 +171,8 @@ async function initializeOracleDatabase() {
   for (const email of config.adminEmails) {
     await run('UPDATE "Users" SET "Role" = \'admin\' WHERE LOWER("Email") = ?', [email]);
   }
+
+  await ensureMealPlansTable();
 }
 
 async function initializeDatabase() {
@@ -164,6 +187,7 @@ async function initializeDatabase() {
   await ensureConsultationsTable();
   await ensureCalculatorsTable();
   await ensureOrdersTables();
+  await ensureMealPlansTable();
 }
 
 module.exports = { initializeDatabase };
