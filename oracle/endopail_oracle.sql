@@ -166,7 +166,11 @@ CREATE TABLE "Consultations" (
   "Reason"        VARCHAR2(2000),
   "Date"          VARCHAR2(20)  NOT NULL,   -- YYYY-MM-DD
   "Time"          VARCHAR2(10)  NOT NULL,   -- HH24:MI
+  "Topic"         VARCHAR2(40),
+  "VisitType"     VARCHAR2(40),
+  "Status"        VARCHAR2(20)  DEFAULT 'pending',
   "CreatedAtUtc"  VARCHAR2(40)  NOT NULL,
+  "UpdatedAtUtc"  VARCHAR2(40),
   CONSTRAINT "PK_Consultations"       PRIMARY KEY ("Id"),
   CONSTRAINT "FK_Consultations_Users" FOREIGN KEY ("UserId")
       REFERENCES "Users" ("Id") ON DELETE CASCADE
@@ -531,6 +535,7 @@ END;
 /* TRIGGER 5 - TRG_CONSULTATIONS_NO_DOUBLE
    Business rule: the doctor can see only one patient per time slot.
    Rejects a booking when the same date and time are already taken.
+   Cancelled appointments do not block the slot.
    (Row-level BEFORE INSERT is safe here because the website inserts
    one consultation at a time with INSERT ... VALUES.) */
 CREATE OR REPLACE TRIGGER trg_consultations_no_double
@@ -543,7 +548,8 @@ BEGIN
     INTO v_taken
     FROM "Consultations"
    WHERE "Date" = :NEW."Date"
-     AND "Time" = :NEW."Time";
+     AND "Time" = :NEW."Time"
+     AND NVL("Status", 'pending') IN ('pending', 'confirmed');
 
   IF v_taken > 0 THEN
     RAISE_APPLICATION_ERROR(-20003,

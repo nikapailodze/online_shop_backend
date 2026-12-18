@@ -1,7 +1,17 @@
-const { all, run, get, isOracle } = require('./database');
+const database = require('./database');
+const blogSeeds = require('../modules/blogs/blogs.seed');
+
+const { all, run, get, isOracle } = database;
 const { config } = require('./config');
 
 async function columnExists(tableName, columnName) {
+  if (isOracle) {
+    const row = await get(
+      'SELECT COUNT(*) AS total FROM user_tab_columns WHERE table_name = ? AND column_name = ?',
+      [tableName, columnName],
+    );
+    return Boolean(row && Number(row.total) > 0);
+  }
   const columns = await all(`PRAGMA table_info("${tableName}")`);
   return columns.some((column) => column.name === columnName);
 }
@@ -97,6 +107,104 @@ async function ensureConsultationsTable() {
       "CreatedAtUtc" TEXT NOT NULL
     )
   `);
+}
+
+async function ensureConsultationColumns() {
+  const text = isOracle ? 'VARCHAR2(40)' : 'TEXT';
+  const columns = [
+    ['Topic', `${text} NULL`],
+    ['VisitType', `${text} NULL`],
+    ['Status', isOracle ? "VARCHAR2(20) DEFAULT 'pending'" : "TEXT NOT NULL DEFAULT 'pending'"],
+    ['UpdatedAtUtc', `${text} NULL`],
+  ];
+  for (const [name, type] of columns) {
+    if (!(await columnExists('Consultations', name))) {
+      await run(`ALTER TABLE "Consultations" ADD ${isOracle ? '' : 'COLUMN '}"${name}" ${type}`);
+    }
+  }
+}
+
+// Cancelled appointments free their slot again.
+async function updateOracleConsultationTrigger() {
+  await database.execute(`
+    CREATE OR REPLACE TRIGGER trg_consultations_no_double
+    BEFORE INSERT ON "Consultations"
+    FOR EACH ROW
+    DECLARE
+      v_taken NUMBER;
+    BEGIN
+      SELECT COUNT(*)
+        INTO v_taken
+        FROM "Consultations"
+       WHERE "Date" = :NEW."Date"
+         AND "Time" = :NEW."Time"
+         AND NVL("Status", 'pending') IN ('pending', 'confirmed');
+
+      IF v_taken > 0 THEN
+        RAISE_APPLICATION_ERROR(-20003,
+          'The ' || :NEW."Time" || ' slot on ' || :NEW."Date" ||
+          ' is already booked. Please choose another time.');
+      END IF;
+    END;
+  `);
+}
+
+async function ensureSeedHistoryTable() {
+  await run(`
+    CREATE TABLE IF NOT EXISTS "SeedHistory" (
+      "SeedKey" ${isOracle ? 'VARCHAR2(150)' : 'TEXT'} NOT NULL PRIMARY KEY,
+      "AppliedAtUtc" ${isOracle ? 'VARCHAR2(40)' : 'TEXT'} NOT NULL
+    )
+  `);
+}
+
+// Starter articles are inserted once. If the admin deletes one later,
+// it stays deleted.
+async function seedBlogs() {
+  await ensureSeedHistoryTable();
+  let added = 0;
+
+  for (const article of blogSeeds) {
+    const key = `blog:${article.id}`;
+    const done = await get('SELECT "SeedKey" AS seedKey FROM "SeedHistory" WHERE "SeedKey" = ?', [key]);
+    if (done) continue;
+
+    const exists = await get('SELECT "Id" AS id FROM "Blogs" WHERE "Id" = ?', [article.id]);
+    if (!exists) {
+      await run(
+        `
+          INSERT INTO "Blogs"
+            ("Id", "Title", "Excerpt", "Category", "Author", "ReadTime", "Content", "TagsJson", "Status", "Featured", "CoverImage", "CreatedAtUtc", "UpdatedAtUtc")
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `,
+        [
+          article.id,
+          article.title,
+          article.excerpt,
+          article.category,
+          article.author,
+          article.readTime,
+          article.content,
+          JSON.stringify(article.tags),
+          'published',
+          article.featured ? 1 : 0,
+          article.coverImage,
+          article.createdAtUtc,
+          article.createdAtUtc,
+        ],
+      );
+      added += 1;
+    }
+
+    await run('INSERT INTO "SeedHistory" ("SeedKey", "AppliedAtUtc") VALUES (?, ?)', [
+      key,
+      new Date().toISOString(),
+    ]);
+  }
+
+  if (added) {
+    console.log(`[bootstrap] Added ${added} starter article(s).`);
+  }
 }
 
 async function ensureCalculatorsTable() {
@@ -288,6 +396,13 @@ async function initializeOracleDatabase() {
   }
 
   await ensureMealPlansTable();
+  await ensureConsultationColumns();
+  try {
+    await updateOracleConsultationTrigger();
+  } catch (error) {
+    console.warn(`[bootstrap] Could not update TRG_CONSULTATIONS_NO_DOUBLE: ${error.message}`);
+  }
+  await seedBlogs();
 }
 
 async function initializeDatabase() {
@@ -304,6 +419,8 @@ async function initializeDatabase() {
   await ensureOrdersTables();
   await ensureNutritionTables();
   await ensureMealPlansTable();
+  await ensureConsultationColumns();
+  await seedBlogs();
 }
 
 module.exports = { initializeDatabase };
