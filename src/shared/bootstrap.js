@@ -141,6 +141,121 @@ async function ensureOrdersTables() {
   `);
 }
 
+async function ensureNutritionTables() {
+  await run(`
+    CREATE TABLE IF NOT EXISTS "Foods" (
+      "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+      "Name" TEXT NOT NULL UNIQUE,
+      "Category" TEXT NOT NULL,
+      "ServingSize" TEXT NOT NULL,
+      "Calories" REAL NOT NULL,
+      "CarbsG" REAL NOT NULL,
+      "ProteinG" REAL NOT NULL,
+      "FatG" REAL NOT NULL,
+      "FiberG" REAL NOT NULL,
+      "SugarG" REAL NOT NULL,
+      "SodiumMg" REAL NOT NULL,
+      "GlycemicIndex" INTEGER NOT NULL DEFAULT 0
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS "NutritionTargets" (
+      "UserId" INTEGER NOT NULL PRIMARY KEY,
+      "Goal" TEXT NOT NULL DEFAULT 'General',
+      "CaloriesTarget" INTEGER NOT NULL,
+      "CarbsTarget" INTEGER NOT NULL,
+      "ProteinTarget" INTEGER NOT NULL,
+      "FatTarget" INTEGER NOT NULL,
+      "SugarTarget" INTEGER NOT NULL,
+      "SodiumTarget" INTEGER NOT NULL,
+      "UpdatedAtUtc" TEXT NOT NULL
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS "MealLogs" (
+      "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+      "UserId" INTEGER NOT NULL,
+      "FoodId" INTEGER NOT NULL,
+      "MealType" TEXT NOT NULL,
+      "Servings" REAL NOT NULL,
+      "LogDate" TEXT NOT NULL,
+      "Calories" REAL,
+      "CarbsG" REAL,
+      "ProteinG" REAL,
+      "FatG" REAL,
+      "FiberG" REAL,
+      "SugarG" REAL,
+      "SodiumMg" REAL,
+      "CreatedAtUtc" TEXT NOT NULL
+    )
+  `);
+  await run('CREATE INDEX IF NOT EXISTS "IX_MealLogs_UserDate" ON "MealLogs" ("UserId", "LogDate")');
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS "DailyNutrition" (
+      "UserId" INTEGER NOT NULL,
+      "LogDate" TEXT NOT NULL,
+      "Calories" REAL NOT NULL DEFAULT 0,
+      "CarbsG" REAL NOT NULL DEFAULT 0,
+      "ProteinG" REAL NOT NULL DEFAULT 0,
+      "FatG" REAL NOT NULL DEFAULT 0,
+      "FiberG" REAL NOT NULL DEFAULT 0,
+      "SugarG" REAL NOT NULL DEFAULT 0,
+      "SodiumMg" REAL NOT NULL DEFAULT 0,
+      "MealCount" INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY ("UserId", "LogDate")
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS "NutritionAlerts" (
+      "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+      "UserId" INTEGER NOT NULL,
+      "LogDate" TEXT NOT NULL,
+      "Nutrient" TEXT NOT NULL,
+      "Amount" REAL NOT NULL,
+      "Target" REAL NOT NULL,
+      "Message" TEXT NOT NULL,
+      "CreatedAt" TEXT NOT NULL,
+      UNIQUE ("UserId", "LogDate", "Nutrient")
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS "WeeklyNutritionReport" (
+      "UserId" INTEGER NOT NULL PRIMARY KEY,
+      "CustomerName" TEXT,
+      "Goal" TEXT,
+      "WeekStart" TEXT NOT NULL,
+      "WeekEnd" TEXT NOT NULL,
+      "DaysLogged" INTEGER NOT NULL,
+      "DaysOnTarget" INTEGER NOT NULL,
+      "AdherencePct" REAL NOT NULL,
+      "AvgCalories" REAL NOT NULL,
+      "AvgCarbsG" REAL NOT NULL,
+      "AvgSugarG" REAL NOT NULL,
+      "AlertCount" INTEGER NOT NULL,
+      "Recommendation" TEXT NOT NULL,
+      "GeneratedAt" TEXT NOT NULL
+    )
+  `);
+
+  const row = await get('SELECT COUNT(*) AS total FROM "Foods"');
+  if (!row || Number(row.total) === 0) {
+    const foods = require('../modules/nutrition/nutrition.foods');
+    for (const food of foods) {
+      await run(
+        `INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG",
+           "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        food,
+      );
+    }
+  }
+}
+
 async function ensureMealPlansTable() {
   if (isOracle) {
     await run(`
@@ -187,6 +302,7 @@ async function initializeDatabase() {
   await ensureConsultationsTable();
   await ensureCalculatorsTable();
   await ensureOrdersTables();
+  await ensureNutritionTables();
   await ensureMealPlansTable();
 }
 

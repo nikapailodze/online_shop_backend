@@ -1204,13 +1204,13 @@ VALUES ('Orange juice', 'Drinks', '1 cup (248 ml)', 112, 26, 1.7, 0.5, 0.5, 21, 
 INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG", "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
 VALUES ('Cola', 'Drinks', '1 can (330 ml)', 139, 35, 0, 0, 0, 35, 15, 63);
 INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG", "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
-VALUES ('Imeruli khachapuri', 'Georgian', '1 piece (150 g)', 430, 40, 17, 22, 1.5, 2, 650, 70);
+VALUES ('Cheese-filled bread', 'Georgian', '1 piece (150 g)', 430, 40, 17, 22, 1.5, 2, 650, 70);
 INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG", "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
-VALUES ('Lobio', 'Georgian', '1 cup bean stew', 230, 38, 14, 3, 13, 2, 480, 30);
+VALUES ('Bean stew', 'Georgian', '1 cup', 230, 38, 14, 3, 13, 2, 480, 30);
 INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG", "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
-VALUES ('Spinach pkhali', 'Georgian', '100 g', 150, 8, 5, 11, 4, 2, 300, 15);
+VALUES ('Spinach with walnuts', 'Georgian', '100 g', 150, 8, 5, 11, 4, 2, 300, 15);
 INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG", "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
-VALUES ('Mchadi', 'Georgian', '1 cornbread (80 g)', 180, 36, 4, 2, 3, 0.5, 250, 70);
+VALUES ('Cornbread', 'Georgian', '1 cornbread (80 g)', 180, 36, 4, 2, 3, 0.5, 250, 70);
 INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG", "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
 VALUES ('Georgian salad with walnuts', 'Vegetables', '1 bowl (200 g)', 120, 8, 3, 9, 3, 5, 200, 15);
 INSERT INTO "Foods" ("Name", "Category", "ServingSize", "Calories", "CarbsG", "ProteinG", "FatG", "FiberG", "SugarG", "SodiumMg", "GlycemicIndex")
@@ -1274,10 +1274,10 @@ BEGIN
       log_meal('giorgi.kapanadze@example.com', 'Eggs', 1, 'Breakfast', v_date);
     END IF;
     IF d IN (0, 2, 5) THEN
-      log_meal('giorgi.kapanadze@example.com', 'Imeruli khachapuri', 1, 'Lunch', v_date);
+      log_meal('giorgi.kapanadze@example.com', 'Cheese-filled bread', 1, 'Lunch', v_date);
     ELSE
-      log_meal('giorgi.kapanadze@example.com', 'Lobio', 1, 'Lunch', v_date);
-      log_meal('giorgi.kapanadze@example.com', 'Mchadi', 1, 'Lunch', v_date);
+      log_meal('giorgi.kapanadze@example.com', 'Bean stew', 1, 'Lunch', v_date);
+      log_meal('giorgi.kapanadze@example.com', 'Cornbread', 1, 'Lunch', v_date);
     END IF;
     IF d < 4 THEN
       log_meal('giorgi.kapanadze@example.com', 'White rice', 1, 'Dinner', v_date);
@@ -1300,7 +1300,7 @@ BEGIN
     log_meal('ana.lomidze@example.com', 'Salmon', 1, 'Lunch', v_date);
     log_meal('ana.lomidze@example.com', 'Broccoli', 1, 'Lunch', v_date);
     log_meal('ana.lomidze@example.com', 'Brown rice', 0.5, 'Lunch', v_date);
-    log_meal('ana.lomidze@example.com', 'Spinach pkhali', 1, 'Dinner', v_date);
+    log_meal('ana.lomidze@example.com', 'Spinach with walnuts', 1, 'Dinner', v_date);
     log_meal('ana.lomidze@example.com', 'Eggs', 1, 'Dinner', v_date);
     log_meal('ana.lomidze@example.com', 'Whole wheat bread', 1, 'Dinner', v_date);
     IF d IN (2, 5) THEN
@@ -1311,8 +1311,8 @@ BEGIN
 
     -- Luka (general): only logged the last three days
     IF d >= 4 THEN
-      log_meal('luka.tsiklauri@example.com', 'Imeruli khachapuri', 1, 'Breakfast', v_date);
-      log_meal('luka.tsiklauri@example.com', 'Lobio', 1, 'Lunch', v_date);
+      log_meal('luka.tsiklauri@example.com', 'Cheese-filled bread', 1, 'Breakfast', v_date);
+      log_meal('luka.tsiklauri@example.com', 'Bean stew', 1, 'Lunch', v_date);
       log_meal('luka.tsiklauri@example.com', 'Chicken breast', 1.5, 'Dinner', v_date);
       log_meal('luka.tsiklauri@example.com', 'White rice', 1, 'Dinner', v_date);
       log_meal('luka.tsiklauri@example.com', 'Banana', 1, 'Snack', v_date);
